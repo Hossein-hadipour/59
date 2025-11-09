@@ -1,0 +1,893 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>⚔️ Clash of Persian Crusades ⚔️</title>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/vazir-font@32.102.0/dist/font-face.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/shabnam-font@5.0.0/dist/font-face.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/samim-font@1.0.2/dist/font-face.css" rel="stylesheet">
+  <link rel="manifest" href="data:application/manifest+json,{\"name\":\"Clash of Persian Crusades\",\"short_name\":\"Clash PC\",\"start_url\":\".\",\"display\":\"standalone\",\"background_color\":\"#0a0a23\",\"theme_color\":\"#00ddeb\"}">
+  <style>
+    :root {
+      --primary-color: #00ddeb;
+      --secondary-color: #ff2e63;
+      --accent-color: #ffd700;
+      --bg-gradient: linear-gradient(135deg, #0a0a23 0%, #1e3a8a 50%, #0a0a23 100%);
+      --canvas-bg: linear-gradient(180deg, #228b22, #f0f8ff, #228b22);
+      --card-bg: linear-gradient(45deg, #00ddeb, #1e90ff, #00ddeb);
+      --button-bg: linear-gradient(45deg, #ff2e63, #ff6b6b);
+      --feedback-correct: #00ddeb;
+      --feedback-wrong: #ff2e63;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+      --glow: 0 0 15px rgba(0, 221, 235, 0.5);
+    }
+    [data-theme="blue"] {
+      --primary-color: #1e90ff;
+      --secondary-color: #87cefa;
+      --accent-color: #00b7eb;
+      --bg-gradient: linear-gradient(135deg, #191970 0%, #4169e1 50%, #191970 100%);
+      --canvas-bg: linear-gradient(180deg, #2e8b57, #e6e6fa, #2e8b57);
+      --card-bg: linear-gradient(45deg, #4169e1, #6495ed, #4169e1);
+      --button-bg: linear-gradient(45deg, #1e90ff, #87cefa);
+      --feedback-correct: #00b7eb;
+      --feedback-wrong: #ff2e63;
+    }
+    [data-theme="gold"] {
+      --primary-color: #ffd700;
+      --secondary-color: #fffacd;
+      --accent-color: #daa520;
+      --bg-gradient: linear-gradient(135deg, #fffacd 0%, #ffebcd 50%, #fffacd 100%);
+      --canvas-bg: linear-gradient(180deg, #9acd32, #f5f5dc, #9acd32);
+      --card-bg: linear-gradient(45deg, #fffacd, #ffd700, #fffacd);
+      --button-bg: linear-gradient(45deg, #daa520, #ffd700);
+      --feedback-correct: #daa520;
+      --feedback-wrong: #ff2e63;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg-gradient);
+      direction: rtl;
+      font-family: 'Vazir', Arial, sans-serif;
+      text-align: center;
+      overflow: hidden;
+      animation: bgPulse 8s infinite ease-in-out;
+    }
+    @keyframes bgPulse {
+      0% { background: var(--bg-gradient); }
+      50% { background: linear-gradient(135deg, #1e3a8a 0%, #0a0a23 50%, #1e3a8a 100%); }
+      100% { background: var(--bg-gradient); }
+    }
+    #creator {
+      font-size: clamp(10px, 1.5vw, 14px);
+      color: var(--accent-color);
+      margin: 1vh 0;
+      background: linear-gradient(45deg, #0a0a23, #1e3a8a);
+      padding: 6px 12px;
+      border-radius: 5px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 1s;
+      z-index: 10;
+      font-family: 'Samim';
+    }
+    #gameCanvas {
+      width: 90vw;
+      max-width: 800px;
+      height: 80vh;
+      max-height: 600px;
+      background: var(--canvas-bg);
+      border: 2px solid var(--primary-color);
+      border-radius: 12px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto auto auto;
+      gap: 1.5vw;
+      padding: 2vw;
+      box-sizing: border-box;
+      box-shadow: var(--shadow);
+      transform: perspective(1500px) rotateX(25deg);
+      animation: glow 2s infinite;
+    }
+    @keyframes glow {
+      0% { box-shadow: var(--shadow); }
+      50% { box-shadow: var(--glow); }
+      100% { box-shadow: var(--shadow); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #resources { grid-column: 1 / span 2; grid-row: 1; }
+    #score { grid-column: 1; grid-row: 2; }
+    #highScore { grid-column: 2; grid-row: 2; }
+    #time { grid-column: 1 / span 2; grid-row: 3; }
+    #battleField { grid-column: 1 / span 2; grid-row: 4; }
+    #buildArea { grid-column: 1 / span 2; grid-row: 5; }
+    #feedback { grid-column: 1 / span 2; grid-row: 6; }
+    #battleField {
+      width: 100%;
+      height: 200px;
+      background: var(--canvas-bg);
+      border: 2px dashed #ffffff;
+      border-radius: 10px;
+      position: relative;
+      z-index: 10;
+      transform: perspective(1500px) rotateX(25deg);
+      overflow: hidden;
+    }
+    #battleFieldCanvas {
+      width: 100%;
+      height: 100%;
+    }
+    #buildArea {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(8px, 1.5vw, 10px);
+      z-index: 10;
+    }
+    .build {
+      width: clamp(50px, 10vw, 70px);
+      height: clamp(70px, 14vw, 90px);
+      background: var(--card-bg);
+      border-radius: 10px;
+      border: 2px solid var(--random-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(10px, 1.8vw, 12px);
+      cursor: move;
+      user-select: none;
+      box-shadow: var(--glow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      transform: perspective(1500px) rotateY(30deg) rotateX(10deg);
+      font-family: var(--random-font);
+      touch-action: none;
+      text-align: center;
+      animation: spin3D 3s infinite linear;
+    }
+    .build.dragging {
+      opacity: 0.7;
+      transform: perspective(1500px) rotateY(0deg) rotateX(0deg) scale(1.15);
+    }
+    .build.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    @keyframes spin3D {
+      0% { transform: perspective(1500px) rotateY(30deg) rotateX(10deg); }
+      50% { transform: perspective(1500px) rotateY(-30deg) rotateX(-10deg); }
+      100% { transform: perspective(1500px) rotateY(30deg) rotateX(10deg); }
+    }
+    .build:hover {
+      transform: perspective(1500px) rotateY(0deg) rotateX(0deg) scale(1.1);
+      box-shadow: 0 10px 25px rgba(0, 221, 235, 0.7);
+    }
+    .build span.emoji {
+      font-size: 30px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    #feedback {
+      font-size: clamp(22px, 4.5vw, 34px);
+      margin: 1vh 0;
+      transition: opacity 0.5s;
+      z-index: 10;
+      font-family: 'Samim';
+      text-shadow: var(--glow);
+    }
+    #resources, #score, #highScore, #time {
+      font-size: clamp(16px, 2.8vw, 22px);
+      color: var(--accent-color);
+      margin: 0.5vh;
+      z-index: 10;
+      font-family: 'Shabnam';
+      transform: perspective(1500px) rotateX(10deg);
+      text-shadow: var(--glow);
+    }
+    #startButton, #musicButton, #restartButton, #switchButton, #themeSelect, #difficultySelect {
+      padding: clamp(8px, 2vw, 12px) clamp(15px, 3vw, 20px);
+      font-size: clamp(14px, 2.3vw, 18px);
+      background: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 1vh;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
+      transform: perspective(1500px) rotateX(10deg);
+      font-family: 'Vazir';
+      touch-action: manipulation;
+    }
+    #switchButton {
+      border-radius: 50%;
+    }
+    #themeSelect, #difficultySelect {
+      appearance: none;
+      padding-right: 2em;
+      background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%204%205%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M2%205L0%203h4z%22/%3E%3C/svg%3E');
+      background-repeat: no-repeat;
+      background-position: left 0.5em center;
+      background-size: 1em;
+    }
+    #startButton:hover, #restartButton:hover, #switchButton:hover, #themeSelect:hover, #musicButton:hover, #difficultySelect:hover {
+      transform: perspective(1500px) rotateX(0deg) scale(1.05);
+      box-shadow: 0 10px 25px rgba(0, 221, 235, 0.7);
+    }
+    #restartButton, #switchButton, #musicButton {
+      display: none;
+    }
+    .snowflake {
+      position: absolute;
+      font-size: 18px;
+      color: #ffffff;
+      z-index: 5;
+      animation: fall 6s linear forwards;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-100vh) translateX(0); opacity: 0.8; }
+      100% { transform: translateY(100vh) translateX(calc(50px * var(--drift))); opacity: 0.2; }
+    }
+    .effect {
+      position: absolute;
+      z-index: 1;
+      animation: scatter 2s ease-out forwards;
+    }
+    .effect.star, .effect.meteor {
+      font-size: 24px;
+      color: #ffd700;
+      animation: twinkle 3s ease-out forwards;
+      transform: perspective(1500px) rotateY(20deg);
+    }
+    .effect.spark {
+      font-size: 24px;
+      color: var(--accent-color);
+      animation: twinkle 2s ease-out forwards;
+      transform: perspective(1500px) rotateY(20deg);
+    }
+    @keyframes scatter {
+      0% { transform: translate(0, 0) scale(1) rotateY(20deg); opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)) scale(0.5) rotateY(20deg); opacity: 0; }
+    }
+    @keyframes twinkle {
+      0% { transform: scale(1) rotateY(20deg); opacity: 1; }
+      50% { transform: scale(1.5) rotateY(20deg); opacity: 0.5; }
+      100% { transform: scale(1) rotateY(20deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="creator">ساخته‌شده توسط: حسین هادی‌پور 🔨</div>
+  <div id="gameCanvas">
+    <div id="resources">طلا: 100 | چوب: 50 | سنگ: 50</div>
+    <div id="score">امتیاز: 0</div>
+    <div id="highScore">رکورد: 0</div>
+    <div id="time">زمان: 180</div>
+    <div id="battleField"><canvas id="battleFieldCanvas"></canvas></div>
+    <div id="buildArea"></div>
+    <div id="feedback"></div>
+  </div>
+  <button id="startButton" onclick="startGame()">شروع نبرد ⚔️</button>
+  <button id="restartButton" onclick="restartGame()">شروع مجدد ⚔️</button>
+  <button id="switchButton" onclick="switchAnimation()">سوییچ انیمیشن 🎨</button>
+  <button id="musicButton" onclick="toggleMusic()">پخش موسیقی 📢</button>
+  <select id="themeSelect" onchange="changeTheme()">
+    <option value="green">تم پارسی</option>
+    <option value="blue">تم عربی</option>
+    <option value="gold">تم صلیبی</option>
+  </select>
+  <select id="difficultySelect" onchange="updateDifficulty()">
+    <option value="easy">سطح آسان</option>
+    <option value="hard">سطح سخت</option>
+  </select>
+  <audio id="backgroundMusic" loop src="https://www.bensound.com/bensound-music/bensound-epic.mp3"></audio>
+  <audio id="victorySound" src="https://freesound.org/data/previews/614/614087_7037577-lq.mp3"></audio>
+  <script>
+    let gameState = 'start';
+    let score = 0;
+    let highScore = localStorage.getItem('highScore') ? parseInt(localStorage.getItem('highScore')) : 0;
+    let resources = { gold: 100, wood: 50, stone: 50 };
+    let timeLeft = 180;
+    let playerCastleHP = 1000;
+    let enemyCastleHP = 1000;
+    let timer, resourceTimer, snowTimer;
+    let animationType = 'stars';
+    let canvas, ctx;
+    let units = [];
+    let musicPlaying = false;
+    let difficulty = 'easy';
+    const fonts = ['Vazir', 'Shabnam', 'Samim'];
+    const borders = ['#00ddeb', '#1e90ff', '#ffd700'];
+    const swalIcons = ['success', 'info', 'warning'];
+
+    const builds = [
+      { name: 'سرباز', emoji: '🗡️', gold: 20, wood: 10, stone: 0, hp: 100, damage: 20, speed: 2 },
+      { name: 'کماندار', emoji: '🏹', gold: 30, wood: 15, stone: 5, hp: 80, damage: 25, speed: 1.5 },
+      { name: 'سواره‌نظام', emoji: '🐎', gold: 50, wood: 20, stone: 10, hp: 150, damage: 30, speed: 3 },
+      { name: 'اردوگاه', emoji: '🏕️', gold: 100, wood: 50, stone: 50, effect: 'spawn' },
+      { name: 'منجنیق', emoji: '🪨', gold: 80, wood: 40, stone: 30, hp: 120, damage: 40, speed: 1 },
+      { name: 'شمشیرزن', emoji: '⚔️', gold: 25, wood: 12, stone: 5, hp: 110, damage: 22, speed: 2 },
+      { name: 'نیزه‌دار', emoji: '🔱', gold: 35, wood: 18, stone: 8, hp: 90, damage: 28, speed: 1.8 },
+      { name: 'جادوگر پارسی', emoji: '🧙‍♂️', gold: 60, wood: 30, stone: 20, hp: 70, damage: 35, speed: 1.2 }
+    ];
+
+    function initCanvas() {
+      canvas = document.getElementById('battleFieldCanvas');
+      ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      startSnow();
+      updateBattleField();
+    }
+
+    function findClosestEnemy(unit) {
+      let closestEnemy = null;
+      let minDistance = Infinity;
+      units.forEach(enemy => {
+        if (enemy.side !== unit.side) {
+          const distance = Math.sqrt((unit.x - enemy.x) ** 2 + (unit.y - enemy.y) ** 2);
+          if (distance < minDistance && distance < 100) {
+            minDistance = distance;
+            closestEnemy = enemy;
+          }
+        }
+      });
+      return closestEnemy;
+    }
+
+    function avoidCollision(unit, units) {
+      let dx = 0, dy = 0;
+      units.forEach(other => {
+        if (other !== unit && unit.side === other.side) {
+          const distance = Math.sqrt((unit.x - other.x) ** 2 + (unit.y - other.y) ** 2);
+          if (distance < 30) {
+            dx += (unit.x - other.x) * 0.05;
+            dy += (unit.y - other.y) * 0.05;
+          }
+        }
+      });
+      return { dx, dy };
+    }
+
+    function updateBattleField() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ddeb';
+      ctx.fillRect(10, canvas.height / 2 - 30, 40, 60); // Player castle
+      ctx.fillStyle = '#ff2e63';
+      ctx.fillRect(canvas.width - 50, canvas.height / 2 - 30, 40, 60); // Enemy castle
+      units.forEach(unit => {
+        if (!unit.x || !unit.y) {
+          unit.x = unit.side === 'player' ? 50 : canvas.width - 50;
+          unit.y = canvas.height / 2;
+        }
+        ctx.font = '30px Samim';
+        ctx.fillStyle = unit.side === 'player' ? '#ffd700' : '#ff2e63';
+        ctx.fillText(unit.emoji, unit.x, unit.y);
+      });
+      ctx.font = '20px Shabnam';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`قلعه شما: ${playerCastleHP}`, 10, 30);
+      ctx.fillText(`قلعه دشمن: ${enemyCastleHP}`, canvas.width - 100, 30);
+      requestAnimationFrame(updateBattleField);
+    }
+
+    function startSnow() {
+      snowTimer = setInterval(() => {
+        const snowflake = document.createElement('div');
+        snowflake.className = 'snowflake';
+        snowflake.innerText = '❄️';
+        snowflake.style.left = Math.random() * window.innerWidth + 'px';
+        snowflake.style.setProperty('--drift', Math.random() * 2 - 1);
+        document.body.appendChild(snowflake);
+        setTimeout(() => snowflake.remove(), 6000);
+      }, 400);
+    }
+
+    function addEffects(x, y) {
+      const canvas = document.getElementById('gameCanvas');
+      for (let i = 0; i < 5; i++) {
+        const effect = document.createElement('div');
+        effect.className = `effect ${animationType}`;
+        effect.innerText = animationType === 'stars' ? '⭐' : animationType === 'meteors' ? '🌠' : '✨';
+        effect.style.left = x + 'px';
+        effect.style.top = y + 'px';
+        effect.style.color = ['#ffd700', '#00ddeb', '#ff2e63'][Math.floor(Math.random() * 3)];
+        effect.style.setProperty('--x', `${(Math.random() - 0.5) * 200}px`);
+        effect.style.setProperty('--y', `${(Math.random() - 0.5) * 200}px`);
+        canvas.appendChild(effect);
+        setTimeout(() => effect.remove(), 2000);
+      }
+    }
+
+    function playVictorySound() {
+      const victorySound = document.getElementById('victorySound');
+      victorySound.src = 'https://freesound.org/data/previews/614/614087_7037577-lq.mp3';
+      victorySound.muted = false;
+      victorySound.play().catch(err => {
+        console.error('خطا در پخش صدای پیروزی:', err);
+        Swal.fire({
+          title: 'مشکل صدا! 😕',
+          text: 'صدای پیروزی پخش نشد.',
+          icon: 'warning',
+          timer: 1500,
+          showConfirmButton: false
+        });
+      });
+    }
+
+    function startGame() {
+      Swal.fire({
+        title: 'نبرد آغاز شد! ⚔️',
+        text: 'کارت‌ها رو بکش و قلعه دشمن رو نابود کن!',
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      }).then(() => {
+        gameState = 'play';
+        score = 0;
+        resources = { gold: 100, wood: 50, stone: 50 };
+        timeLeft = 180;
+        playerCastleHP = 1000;
+        enemyCastleHP = 1000;
+        units = [];
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('startButton').style.display = 'none';
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('switchButton').style.display = 'block';
+        document.getElementById('musicButton').style.display = 'block';
+        document.getElementById('difficultySelect').style.display = 'none';
+        setupBuilds();
+        updateDisplay();
+        clearGameTimer();
+        timer = setInterval(updateTimer, 1000);
+        resourceTimer = setInterval(() => {
+          resources.gold += 5;
+          resources.wood += 2;
+          resources.stone += 2;
+          updateDisplay();
+        }, 2000);
+        initCanvas();
+        playMusic();
+        enemyAI();
+      });
+    }
+
+    function setupBuilds() {
+      const buildArea = document.getElementById('buildArea');
+      buildArea.innerHTML = '';
+      builds.forEach(build => {
+        const buildDiv = document.createElement('div');
+        buildDiv.className = 'build';
+        buildDiv.innerHTML = build.effect ? 
+          `<span class="emoji">${build.emoji}</span><br>${build.name}<br>طلا: ${build.gold} | چوب: ${build.wood} | سنگ: ${build.stone}` :
+          `<span class="emoji">${build.emoji}</span><br>${build.name}<br>طلا: ${build.gold} | چوب: ${build.wood} | سنگ: ${build.stone}`;
+        buildDiv.draggable = true;
+        buildDiv.dataset.build = JSON.stringify(build);
+        buildDiv.style.setProperty('--random-font', fonts[Math.floor(Math.random() * fonts.length)]);
+        buildDiv.style.setProperty('--random-border', borders[Math.floor(Math.random() * borders.length)]);
+        buildDiv.addEventListener('dragstart', (e) => {
+          if (gameState !== 'play') return;
+          const buildData = JSON.parse(buildDiv.dataset.build);
+          if (resources.gold >= buildData.gold && resources.wood >= buildData.wood && resources.stone >= buildData.stone) {
+            e.dataTransfer.setData('text/plain', JSON.stringify(buildData));
+            buildDiv.classList.add('dragging');
+          } else {
+            e.preventDefault();
+            Swal.fire({
+              title: 'منابع کمه! 😕',
+              text: 'صبر کن تا منابع جمع بشه!',
+              icon: 'warning',
+              timer: 1000,
+              showConfirmButton: false
+            });
+          }
+        });
+        buildDiv.addEventListener('dragend', () => buildDiv.classList.remove('dragging'));
+        buildDiv.addEventListener('touchstart', (e) => {
+          if (gameState !== 'play') return;
+          const buildData = JSON.parse(buildDiv.dataset.build);
+          if (resources.gold >= buildData.gold && resources.wood >= buildData.wood && resources.stone >= buildData.stone) {
+            buildDiv.classList.add('dragging');
+            buildDiv.dataset.touchData = JSON.stringify(buildData);
+          } else {
+            Swal.fire({
+              title: 'منابع کمه! 😕',
+              text: 'صبر کن تا منابع جمع بشه!',
+              icon: 'warning',
+              timer: 1000,
+              showConfirmButton: false
+            });
+          }
+        });
+        buildDiv.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          const touch = e.touches[0];
+          buildDiv.style.position = 'absolute';
+          buildDiv.style.left = `${touch.clientX - 35}px`;
+          buildDiv.style.top = `${touch.clientY - 45}px`;
+        });
+        buildDiv.addEventListener('touchend', (e) => {
+          buildDiv.classList.remove('dragging');
+          buildDiv.style.position = '';
+          buildDiv.style.left = '';
+          buildDiv.style.top = '';
+          const buildData = JSON.parse(buildDiv.dataset.touchData);
+          const battleField = document.getElementById('battleField');
+          const rect = battleField.getBoundingClientRect();
+          const touch = e.changedTouches[0];
+          if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+            resources.gold -= buildData.gold;
+            resources.wood -= buildData.wood;
+            resources.stone -= buildData.stone;
+            if (buildData.effect === 'spawn') {
+              units.push({
+                name: 'سرباز', emoji: '🗡️', side: 'player', x: 50, y: canvas.height / 2, hp: 100, damage: 20, speed: 2
+              });
+            } else {
+              units.push({
+                ...buildData, side: 'player', x: 50, y: canvas.height / 2, hp: buildData.hp
+              });
+            }
+            gsap.to('#battleField', { scale: 1.05, duration: 0.2, yoyo: true, repeat: 1 });
+            addEffects(touch.clientX - rect.left, touch.clientY - rect.top);
+            updateDisplay();
+          }
+        });
+        buildArea.appendChild(buildDiv);
+      });
+
+      const battleField = document.getElementById('battleField');
+      battleField.addEventListener('dragover', (e) => e.preventDefault());
+      battleField.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (gameState !== 'play') return;
+        const buildData = JSON.parse(e.dataTransfer.getData('text/plain'));
+        if (resources.gold >= buildData.gold && resources.wood >= buildData.wood && resources.stone >= buildData.stone) {
+          resources.gold -= buildData.gold;
+          resources.wood -= buildData.wood;
+          resources.stone -= buildData.stone;
+          if (buildData.effect === 'spawn') {
+            units.push({
+              name: 'سرباز', emoji: '🗡️', side: 'player', x: 50, y: canvas.height / 2, hp: 100, damage: 20, speed: 2
+            });
+          } else {
+            units.push({
+              ...buildData, side: 'player', x: 50, y: canvas.height / 2, hp: buildData.hp
+            });
+          }
+          gsap.to('#battleField', { scale: 1.05, duration: 0.2, yoyo: true, repeat: 1 });
+          addEffects(e.offsetX, e.offsetY);
+          updateDisplay();
+        }
+      });
+    }
+
+    function updateDifficulty() {
+      difficulty = document.getElementById('difficultySelect').value;
+      Swal.fire({
+        title: 'سطح تغییر کرد! ⚡',
+        text: `حالا سطح ${difficulty === 'easy' ? 'آسان' : 'سخت'} انتخاب شده!`,
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      });
+    }
+
+    function enemyAI() {
+      if (gameState !== 'play') return;
+      const enemyBuild = builds[Math.floor(Math.random() * (builds.length - 1))]; // No camp for enemy
+      const enemyFactor = difficulty === 'easy' ? 0.6 : 0.8;
+      units.push({
+        ...enemyBuild,
+        side: 'enemy',
+        x: canvas.width - 50,
+        y: canvas.height / 2,
+        hp: enemyBuild.hp * enemyFactor,
+        damage: enemyBuild.damage * enemyFactor
+      });
+      const delay = difficulty === 'easy' ? Math.random() * 5000 + 10000 : Math.random() * 4000 + 6000;
+      setTimeout(enemyAI, delay);
+    }
+
+    function updateBattle() {
+      units.forEach((unit, index) => {
+        const closestEnemy = findClosestEnemy(unit);
+        const { dx, dy } = avoidCollision(unit, units);
+        if (closestEnemy) {
+          const angle = Math.atan2(closestEnemy.y - unit.y, closestEnemy.x - unit.x);
+          unit.x += Math.cos(angle) * unit.speed + dx;
+          unit.y += Math.sin(angle) * unit.speed + dy;
+          unit.y = Math.max(20, Math.min(canvas.height - 20, unit.y)); // Keep units in bounds
+          if (Math.abs(unit.x - closestEnemy.x) < 30 && Math.abs(unit.y - closestEnemy.y) < 30) {
+            unit.hp -= closestEnemy.damage;
+            closestEnemy.hp -= unit.damage;
+            addEffects(unit.x, unit.y);
+          }
+        } else {
+          if (unit.side === 'player') {
+            unit.x += unit.speed + dx;
+            unit.y += dy;
+            unit.y = Math.max(20, Math.min(canvas.height - 20, unit.y));
+            if (unit.x >= canvas.width - 50) {
+              enemyCastleHP -= unit.damage;
+              units.splice(index, 1);
+              gsap.to('#battleField', { background: '#ffd700', duration: 0.3, yoyo: true, repeat: 1 });
+            }
+          } else {
+            unit.x -= unit.speed + dx;
+            unit.y += dy;
+            unit.y = Math.max(20, Math.min(canvas.height - 20, unit.y));
+            if (unit.x <= 50) {
+              playerCastleHP -= unit.damage;
+              units.splice(index, 1);
+              gsap.to('#battleField', { background: '#ff2e63', duration: 0.3, yoyo: true, repeat: 1 });
+            }
+          }
+        }
+      });
+
+      units = units.filter(unit => unit.hp > 0);
+
+      if (playerCastleHP <= 0 || enemyCastleHP <= 0) {
+        gameState = 'gameOver';
+        if (enemyCastleHP <= 0) {
+          score += 100;
+          playVictorySound();
+          Swal.fire({
+            title: 'پیروزی! ⚔️',
+            text: `قلعه دشمن نابود شد! +100 امتیاز`,
+            icon: 'success',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        } else {
+          Swal.fire({
+            title: 'شکست! 😕',
+            text: 'قلعه شما نابود شد!',
+            icon: 'error',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        }
+        updateDisplay();
+      }
+    }
+
+    function updateDisplay() {
+      document.getElementById('resources').innerText = `طلا: ${resources.gold} 💰 | چوب: ${resources.wood} 🌲 | سنگ: ${resources.stone} 🪨`;
+      document.getElementById('score').innerText = 'امتیاز: ' + score + ' ⚔️';
+      document.getElementById('highScore').innerText = 'رکورد: ' + highScore + ' 🏆';
+      document.getElementById('time').innerText = 'زمان: ' + timeLeft + ' ⏰';
+
+      if (gameState === 'start') {
+        document.getElementById('battleField').innerHTML = '<canvas id="battleFieldCanvas"></canvas>';
+        document.getElementById('buildArea').innerHTML = '';
+        document.getElementById('feedback').innerText = '⚔️ برای نبرد آماده شو! ⚔️';
+        document.getElementById('startButton').style.display = 'block';
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('switchButton').style.display = 'none';
+        document.getElementById('musicButton').style.display = 'block';
+        document.getElementById('difficultySelect').style.display = 'block';
+      } else if (gameState === 'play') {
+        document.getElementById('feedback').innerText = '';
+        updateBattle();
+      } else if (gameState === 'gameOver') {
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('highScore', highScore);
+        }
+        document.getElementById('battleField').innerHTML = '<canvas id="battleFieldCanvas"></canvas>';
+        document.getElementById('buildArea').innerHTML = '';
+        document.getElementById('feedback').innerText = '🎉 نبرد پایان یافت! 🎉';
+        document.getElementById('restartButton').style.display = 'block';
+        document.getElementById('switchButton').style.display = 'none';
+        document.getElementById('musicButton').style.display = 'block';
+        document.getElementById('difficultySelect').style.display = 'block';
+        clearGameTimer();
+      }
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function updateTimer() {
+      if (gameState === 'play') {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          gameState = 'gameOver';
+          Swal.fire({
+            title: 'زمان تمام شد! ⏰',
+            text: `امتیاز: ${score} ⚔️\nرکورد: ${highScore} 🏆`,
+            icon: 'info',
+            confirmButtonText: 'باشه'
+          });
+        }
+        updateDisplay();
+      }
+    }
+
+    function restartGame() {
+      Swal.fire({
+        title: 'نبرد جدید! ⚔️',
+        text: 'آماده نبرد بعدی باش!',
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      }).then(() => {
+        gameState = 'play';
+        score = 0;
+        resources = { gold: 100, wood: 50, stone: 50 };
+        timeLeft = 180;
+        playerCastleHP = 1000;
+        enemyCastleHP = 1000;
+        units = [];
+        document.getElementById('restartButton').style.display = 'none';
+        document.getElementById('switchButton').style.display = 'block';
+        document.getElementById('musicButton').style.display = 'block';
+        document.getElementById('difficultySelect').style.display = 'none';
+        setupBuilds();
+        updateDisplay();
+        clearGameTimer();
+        timer = setInterval(updateTimer, 1000);
+        resourceTimer = setInterval(() => {
+          resources.gold += 5;
+          resources.wood += 2;
+          resources.stone += 2;
+          updateDisplay();
+        }, 2000);
+        initCanvas();
+        playMusic();
+        enemyAI();
+      });
+    }
+
+    function switchAnimation() {
+      animationType = animationType === 'stars' ? 'meteors' : 
+                     animationType === 'meteors' ? 'spark' : 'stars';
+      Swal.fire({
+        title: 'انیمیشن تغییر کرد! 🎨',
+        text: `حالا ${animationType === 'stars' ? 'ستاره‌ها' : 
+                     animationType === 'meteors' ? 'شهاب‌سنگ‌ها' : 'جرقه‌ها'} می‌بینید!`,
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      });
+    }
+
+    function changeTheme() {
+      const theme = document.getElementById('themeSelect').value;
+      document.body.setAttribute('data-theme', theme);
+      Swal.fire({
+        title: 'تم تغییر کرد! 🎨',
+        text: `حالا تم ${theme === 'green' ? 'پارسی' : theme === 'blue' ? 'عربی' : 'صلیبی'} انتخاب شده!`,
+        icon: swalIcons[Math.floor(Math.random() * swalIcons.length)],
+        timer: 1500,
+        showConfirmButton: false
+      });
+    }
+
+    function playMusic() {
+      const music = document.getElementById('backgroundMusic');
+      music.src = 'https://www.bensound.com/bensound-music/bensound-epic.mp3';
+      music.muted = false;
+      music.loop = true;
+      music.onerror = () => {
+        console.error('خطا در لود موسیقی! جایگزین...');
+        music.src = 'https://freesound.org/data/previews/614/614095_12378480-lq.mp3';
+        music.play().catch(err => {
+          console.error('خطا در پخش موسیقی جایگزین:', err);
+          Swal.fire({
+            title: 'مشکل موسیقی! 😕',
+            text: 'دکمه پخش موسیقی را بزنید.',
+            icon: 'warning',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        });
+      };
+      try {
+        music.play().then(() => {
+          musicPlaying = true;
+          document.getElementById('musicButton').innerText = 'توقف موسیقی 📢';
+        }).catch(err => {
+          console.error('خطا در پخش خودکار:', err);
+          Swal.fire({
+            title: 'نیاز به تعامل! 📢',
+            text: 'دکمه پخش موسیقی را بزنید.',
+            icon: 'info',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        });
+      } catch (err) {
+        console.error('خطا در پخش موسیقی:', err);
+      }
+    }
+
+    function toggleMusic() {
+      const music = document.getElementById('backgroundMusic');
+      if (musicPlaying) {
+        music.pause();
+        musicPlaying = false;
+        document.getElementById('musicButton').innerText = 'پخش موسیقی 📢';
+        Swal.fire({
+          title: 'موسیقی خاموش شد! 📢',
+          text: 'موسیقی متوقف شد.',
+          icon: 'info',
+          timer: 1500,
+          showConfirmButton: false
+        });
+      } else {
+        playMusic();
+      }
+    }
+
+    function clearGameTimer() {
+      if (timer) clearInterval(timer);
+      if (resourceTimer) clearInterval(resourceTimer);
+      if (snowTimer) clearInterval(snowTimer);
+    }
+
+    window.onload = () => {
+      updateDisplay();
+      document.getElementById('musicButton').style.display = 'block';
+      document.getElementById('difficultySelect').style.display = 'block';
+      gsap.to('#gameCanvas', { rotationX: 25, duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    };
+  </script>
+</body>
+</html>
